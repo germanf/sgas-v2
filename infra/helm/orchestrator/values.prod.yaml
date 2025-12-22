@@ -1,0 +1,49 @@
+# Production values
+replicaCount: 3
+
+image:
+  pullPolicy: Always
+
+config:
+  nodeEnv: production
+  logLevel: info
+  corsOrigins: "https://sgas.example.com"
+
+resources:
+  limits:
+    cpu: 1000m
+    memory: 1024Mi
+  requests:
+    cpu: 200m
+    memory: 512Mi
+
+autoscaling:
+  enabled: true
+  minReplicas: 3
+  maxReplicas: 20
+  targetCPUUtilizationPercentage: 70
+
+ingress:
+  enabled: true
+  className: "nginx"
+  annotations:
+    cert-manager.io/cluster-issuer: "letsencrypt-prod"
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+  hosts:
+    - host: api.sgas.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - secretName: sgas-api-tls
+      hosts:
+        - api.sgas.example.com
+
+rabbitmq:
+  host: rabbitmq.sgas.svc.cluster.local
+
+redis:
+  host: redis.sgas.svc.cluster.local
+
+keycloak:
+  url: https://auth.sgas.example.com

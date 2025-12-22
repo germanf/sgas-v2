@@ -1,0 +1,12 @@
+apiVersion: v2
+name: sgas-login-service
+description: SGAS Login Service - Authentication MBE (.NET)
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+keywords:
+  - sgas
+  - login
+  - authentication
+  - dotnet
+home: https://github.com/sgas/sgas-v2

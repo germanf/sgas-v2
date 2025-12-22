@@ -1,0 +1,45 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: sgas-services
+  namespace: argocd
+spec:
+  generators:
+    - list:
+        elements:
+          - name: orchestrator
+            path: infra/helm/orchestrator
+          - name: login-service
+            path: infra/helm/login-service
+          - name: profile-service
+            path: infra/helm/profile-service
+          - name: notifications-service
+            path: infra/helm/notifications-service
+          - name: marketplace
+            path: infra/helm/marketplace
+  
+  template:
+    metadata:
+      name: 'sgas-{{name}}'
+      namespace: argocd
+    spec:
+      project: sgas
+      
+      source:
+        repoURL: https://github.com/sgas/sgas-v2.git
+        targetRevision: main
+        path: '{{path}}'
+        helm:
+          valueFiles:
+            - values.yaml
+      
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: sgas
+      
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true

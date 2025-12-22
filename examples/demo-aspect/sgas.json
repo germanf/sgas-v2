@@ -1,0 +1,27 @@
+{
+    "$schema": "https://sgas.local/schemas/aspect.json",
+    "name": "demo-aspect",
+    "version": "1.0.0",
+    "type": "backend",
+    "description": "Aspecto de demostración para SGAS",
+    "author": "demo",
+    "license": "MIT",
+    "events": {
+        "publishes": [
+            "demo.created",
+            "demo.updated",
+            "demo.deleted"
+        ],
+        "subscribes": []
+    },
+    "endpoints": {
+        "api": "/api/demo",
+        "health": "/health"
+    },
+    "dependencies": [],
+    "tags": [
+        "demo",
+        "ejemplo",
+        "tutorial"
+    ]
+}

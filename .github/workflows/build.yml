@@ -1,0 +1,269 @@
+name: SGAS Build & Deploy
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+  release:
+    types: [published]
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_PREFIX: ghcr.io/${{ github.repository_owner }}/sgas
+
+jobs:
+  # ============================================
+  # BUILD ORCHESTRATOR (Node.js)
+  # ============================================
+  build-orchestrator:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: orchestrator/package-lock.json
+      
+      - name: Install dependencies
+        working-directory: orchestrator
+        run: npm ci
+      
+      - name: Lint
+        working-directory: orchestrator
+        run: npm run lint
+      
+      - name: Type check
+        working-directory: orchestrator
+        run: npm run typecheck
+      
+      - name: Test
+        working-directory: orchestrator
+        run: npm test
+      
+      - name: Build
+        working-directory: orchestrator
+        run: npm run build
+      
+      - name: Build Docker image
+        uses: docker/build-push-action@v5
+        with:
+          context: ./orchestrator
+          push: false
+          tags: ${{ env.IMAGE_PREFIX }}/orchestrator:${{ github.sha }}
+
+  # ============================================
+  # BUILD LOGIN SERVICE (.NET)
+  # ============================================
+  build-login-service:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v3
+        with:
+          dotnet-version: '8.0.x'
+      
+      - name: Restore dependencies
+        working-directory: microservices/login-service-dotnet
+        run: dotnet restore
+      
+      - name: Build
+        working-directory: microservices/login-service-dotnet
+        run: dotnet build --no-restore
+      
+      - name: Test
+        working-directory: microservices/login-service-dotnet
+        run: dotnet test --no-build --verbosity normal
+      
+      - name: Build Docker image
+        uses: docker/build-push-action@v5
+        with:
+          context: ./microservices/login-service-dotnet
+          push: false
+          tags: ${{ env.IMAGE_PREFIX }}/login-service:${{ github.sha }}
+
+  # ============================================
+  # BUILD CLI
+  # ============================================
+  build-cli:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: cli/package-lock.json
+      
+      - name: Install dependencies
+        working-directory: cli
+        run: npm ci
+      
+      - name: Build
+        working-directory: cli
+        run: npm run build
+      
+      - name: Test
+        working-directory: cli
+        run: npm test
+
+  # ============================================
+  # BUILD LOGIN UI (React)
+  # ============================================
+  build-login-ui:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: microfrontends/login-ui-react/package-lock.json
+      
+      - name: Install dependencies
+        working-directory: microfrontends/login-ui-react
+        run: npm ci
+      
+      - name: Build
+        working-directory: microfrontends/login-ui-react
+        run: npm run build
+
+  # ============================================
+  # SECURITY SCAN
+  # ============================================
+  security-scan:
+    runs-on: ubuntu-latest
+    needs: [build-orchestrator, build-login-service]
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Run Trivy vulnerability scanner
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: 'fs'
+          scan-ref: '.'
+          trivy-config: trivy.yaml
+          exit-code: '1'
+          ignore-unfixed: true
+          severity: 'CRITICAL,HIGH'
+
+  # ============================================
+  # PUSH IMAGES (only on main/release)
+  # ============================================
+  push-images:
+    runs-on: ubuntu-latest
+    needs: [build-orchestrator, build-login-service, security-scan]
+    if: github.ref == 'refs/heads/main' || github.event_name == 'release'
+    
+    permissions:
+      contents: read
+      packages: write
+    
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Log in to Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      
+      - name: Build and push Orchestrator
+        uses: docker/build-push-action@v5
+        with:
+          context: ./orchestrator
+          push: true
+          tags: |
+            ${{ env.IMAGE_PREFIX }}/orchestrator:${{ github.sha }}
+            ${{ env.IMAGE_PREFIX }}/orchestrator:latest
+      
+      - name: Build and push Login Service
+        uses: docker/build-push-action@v5
+        with:
+          context: ./microservices/login-service-dotnet
+          push: true
+          tags: |
+            ${{ env.IMAGE_PREFIX }}/login-service:${{ github.sha }}
+            ${{ env.IMAGE_PREFIX }}/login-service:latest
+
+  # ============================================
+  # SIGN IMAGES (only on release)
+  # ============================================
+  sign-images:
+    runs-on: ubuntu-latest
+    needs: [push-images]
+    if: github.event_name == 'release'
+    
+    steps:
+      - name: Install cosign
+        uses: sigstore/cosign-installer@v3
+      
+      - name: Log in to Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      
+      - name: Sign Orchestrator image
+        env:
+          COSIGN_KEY: ${{ secrets.COSIGN_PRIVATE_KEY }}
+          COSIGN_PASSWORD: ${{ secrets.COSIGN_PASSWORD }}
+        run: |
+          cosign sign --key env://COSIGN_KEY \
+            ${{ env.IMAGE_PREFIX }}/orchestrator:${{ github.sha }}
+      
+      - name: Sign Login Service image
+        env:
+          COSIGN_KEY: ${{ secrets.COSIGN_PRIVATE_KEY }}
+          COSIGN_PASSWORD: ${{ secrets.COSIGN_PASSWORD }}
+        run: |
+          cosign sign --key env://COSIGN_KEY \
+            ${{ env.IMAGE_PREFIX }}/login-service:${{ github.sha }}
+
+  # ============================================
+  # DEPLOY TO STAGING
+  # ============================================
+  deploy-staging:
+    runs-on: ubuntu-latest
+    needs: [push-images]
+    if: github.ref == 'refs/heads/main'
+    environment: staging
+    
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Setup Helm
+        uses: azure/setup-helm@v3
+        with:
+          version: 'v3.13.0'
+      
+      - name: Configure Kubernetes
+        uses: azure/k8s-set-context@v3
+        with:
+          kubeconfig: ${{ secrets.KUBE_CONFIG_STAGING }}
+      
+      - name: Deploy Orchestrator
+        run: |
+          helm upgrade --install orchestrator ./infra/helm/orchestrator \
+            --namespace sgas-staging \
+            --create-namespace \
+            --set image.tag=${{ github.sha }} \
+            --values ./infra/helm/orchestrator/values.staging.yaml
+      
+      - name: Deploy Login Service
+        run: |
+          helm upgrade --install login-service ./infra/helm/login-service \
+            --namespace sgas-staging \
+            --set image.tag=${{ github.sha }} \
+            --values ./infra/helm/login-service/values.staging.yaml

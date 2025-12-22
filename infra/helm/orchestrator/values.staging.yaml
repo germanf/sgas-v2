@@ -1,0 +1,40 @@
+# Staging values
+replicaCount: 2
+
+image:
+  pullPolicy: Always
+
+config:
+  nodeEnv: staging
+  logLevel: debug
+
+resources:
+  limits:
+    cpu: 500m
+    memory: 512Mi
+  requests:
+    cpu: 100m
+    memory: 256Mi
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 5
+
+ingress:
+  enabled: true
+  className: "nginx"
+  hosts:
+    - host: api.staging.sgas.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+
+rabbitmq:
+  host: rabbitmq.sgas-staging.svc.cluster.local
+
+redis:
+  host: redis.sgas-staging.svc.cluster.local
+
+keycloak:
+  url: https://auth.staging.sgas.example.com

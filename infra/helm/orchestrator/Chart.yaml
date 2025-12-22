@@ -1,0 +1,16 @@
+apiVersion: v2
+name: sgas-orchestrator
+description: SGAS Orchestrator - API Gateway and Event Router
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+keywords:
+  - sgas
+  - orchestrator
+  - gateway
+home: https://github.com/sgas/sgas-v2
+sources:
+  - https://github.com/sgas/sgas-v2
+maintainers:
+  - name: SGAS Team
+    email: team@sgas.local

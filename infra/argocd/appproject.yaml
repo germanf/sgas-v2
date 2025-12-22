@@ -1,0 +1,51 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: sgas
+  namespace: argocd
+spec:
+  description: SGAS - Sistema Gestor de Aspectos
+  
+  sourceRepos:
+    - 'https://github.com/sgas/sgas-v2.git'
+    - 'ghcr.io/sgas/*'
+  
+  destinations:
+    - namespace: sgas
+      server: https://kubernetes.default.svc
+    - namespace: sgas-staging
+      server: https://kubernetes.default.svc
+  
+  clusterResourceWhitelist:
+    - group: ''
+      kind: Namespace
+    - group: networking.k8s.io
+      kind: Ingress
+  
+  namespaceResourceWhitelist:
+    - group: ''
+      kind: '*'
+    - group: apps
+      kind: '*'
+    - group: batch
+      kind: '*'
+    - group: autoscaling
+      kind: '*'
+    - group: networking.k8s.io
+      kind: '*'
+  
+  roles:
+    - name: admin
+      description: SGAS Admin
+      policies:
+        - p, proj:sgas:admin, applications, *, sgas/*, allow
+      groups:
+        - sgas-admins
+    
+    - name: developer
+      description: SGAS Developer
+      policies:
+        - p, proj:sgas:developer, applications, get, sgas/*, allow
+        - p, proj:sgas:developer, applications, sync, sgas/*, allow
+      groups:
+        - sgas-developers

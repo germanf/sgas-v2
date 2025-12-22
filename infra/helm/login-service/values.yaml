@@ -1,0 +1,106 @@
+# Default values for sgas-login-service
+replicaCount: 2
+
+image:
+  repository: ghcr.io/sgas/login-service
+  pullPolicy: IfNotPresent
+  tag: "latest"
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  create: true
+  annotations: {}
+  name: ""
+
+podAnnotations:
+  prometheus.io/scrape: "true"
+  prometheus.io/port: "8080"
+  prometheus.io/path: "/metrics"
+
+podSecurityContext:
+  fsGroup: 1000
+
+securityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  capabilities:
+    drop:
+      - ALL
+  readOnlyRootFilesystem: false
+
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 8080
+
+ingress:
+  enabled: false
+
+resources:
+  limits:
+    cpu: 500m
+    memory: 512Mi
+  requests:
+    cpu: 100m
+    memory: 256Mi
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 80
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
+
+# Application configuration
+config:
+  aspNetCoreEnvironment: Production
+
+# Database
+database:
+  host: postgresql
+  port: 5432
+  name: sgas_login
+  username: sgas
+  existingSecret: sgas-postgresql-credentials
+
+# RabbitMQ
+rabbitmq:
+  host: rabbitmq
+  port: 5672
+  username: sgas
+  vhost: sgas
+  existingSecret: sgas-rabbitmq-credentials
+
+# Keycloak
+keycloak:
+  authority: http://keycloak:8080/realms/sgas
+  audience: sgas-api
+
+# JWT
+jwt:
+  existingSecret: sgas-jwt-secret
+  issuer: sgas-login-service
+  audience: sgas-api
+  expirationMinutes: 60
+  refreshExpirationDays: 7
+
+# Probes
+livenessProbe:
+  httpGet:
+    path: /health
+    port: http
+  initialDelaySeconds: 15
+  periodSeconds: 10
+
+readinessProbe:
+  httpGet:
+    path: /health
+    port: http
+  initialDelaySeconds: 10
+  periodSeconds: 5

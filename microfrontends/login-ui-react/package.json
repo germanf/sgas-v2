@@ -1,0 +1,39 @@
+{
+    "name": "@sgas/login-ui",
+    "version": "1.0.0",
+    "description": "SGAS Login UI - Micro Frontend React",
+    "author": "German F <https://github.com/germanf>",
+    "license": "MIT",
+    "repository": "https://github.com/germanf/sgas-v2",
+    "type": "module",
+    "scripts": {
+        "dev": "vite",
+        "build": "tsc && vite build",
+        "preview": "vite preview",
+        "lint": "eslint src --ext ts,tsx",
+        "test": "vitest"
+    },
+    "dependencies": {
+        "react": "^18.2.0",
+        "react-dom": "^18.2.0",
+        "react-router-dom": "^6.21.0",
+        "socket.io-client": "^4.6.1",
+        "@tanstack/react-query": "^5.14.0",
+        "axios": "^1.6.2",
+        "zustand": "^4.4.7",
+        "react-hook-form": "^7.49.2",
+        "zod": "^3.22.4",
+        "@hookform/resolvers": "^3.3.2"
+    },
+    "devDependencies": {
+        "@types/react": "^18.2.45",
+        "@types/react-dom": "^18.2.18",
+        "@vitejs/plugin-react": "^4.2.1",
+        "@originjs/vite-plugin-federation": "^1.3.5",
+        "typescript": "^5.3.3",
+        "vite": "^5.0.10",
+        "eslint": "^8.55.0",
+        "@typescript-eslint/parser": "^6.14.0",
+        "vitest": "^1.1.0"
+    }
+}

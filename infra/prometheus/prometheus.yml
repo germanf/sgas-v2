@@ -1,0 +1,89 @@
+# SGAS - Prometheus Configuration
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    monitor: 'sgas-monitor'
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: []
+
+rule_files: []
+
+scrape_configs:
+  # Prometheus self-monitoring
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+
+  # Orchestrator Node.js
+  - job_name: 'orchestrator'
+    static_configs:
+      - targets: ['orchestrator:3000']
+    metrics_path: '/metrics'
+
+  # Login Service .NET
+  - job_name: 'login-service'
+    static_configs:
+      - targets: ['login-service-dotnet:8080']
+    metrics_path: '/metrics'
+
+  # Profile Service .NET
+  - job_name: 'profile-service'
+    static_configs:
+      - targets: ['profile-service-dotnet:8080']
+    metrics_path: '/metrics'
+
+  # Notifications Service .NET
+  - job_name: 'notifications-service'
+    static_configs:
+      - targets: ['notifications-service-dotnet:8080']
+    metrics_path: '/metrics'
+
+  # Logs Service .NET
+  - job_name: 'logs-service'
+    static_configs:
+      - targets: ['logs-service-dotnet:8080']
+    metrics_path: '/metrics'
+
+  # Emails Service .NET
+  - job_name: 'emails-service'
+    static_configs:
+      - targets: ['emails-service-dotnet:8080']
+    metrics_path: '/metrics'
+
+  # Marketplace Backend .NET
+  - job_name: 'marketplace-backend'
+    static_configs:
+      - targets: ['marketplace-backend:8080']
+    metrics_path: '/metrics'
+
+  # Marketplace BFF Node.js
+  - job_name: 'marketplace-bff'
+    static_configs:
+      - targets: ['marketplace-bff:3000']
+    metrics_path: '/metrics'
+
+  # RabbitMQ
+  - job_name: 'rabbitmq'
+    static_configs:
+      - targets: ['rabbitmq:15692']
+    metrics_path: '/metrics'
+
+  # PostgreSQL (via postgres_exporter if enabled)
+  - job_name: 'postgres'
+    static_configs:
+      - targets: ['postgres-exporter:9187']
+
+  # Redis
+  - job_name: 'redis'
+    static_configs:
+      - targets: ['redis-exporter:9121']
+
+  # MinIO
+  - job_name: 'minio'
+    static_configs:
+      - targets: ['minio:9000']
+    metrics_path: '/minio/v2/metrics/cluster'

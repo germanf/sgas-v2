@@ -1,0 +1,432 @@
+# SGAS - Sistema Gestor de Aspectos
+# Docker Compose para entorno de desarrollo local
+# Principio: La plataforma orquesta, los aspectos ejecutan.
+
+version: '3.8'
+
+services:
+  # ============================================
+  # MESSAGE BROKER - RabbitMQ (Event Bus)
+  # ============================================
+  rabbitmq:
+    image: rabbitmq:3.12-management-alpine
+    container_name: sgas-rabbitmq
+    hostname: rabbitmq
+    ports:
+      - "5672:5672"     # AMQP
+      - "15672:15672"   # Management UI
+    environment:
+      RABBITMQ_DEFAULT_USER: sgas
+      RABBITMQ_DEFAULT_PASS: sgas_secret
+      RABBITMQ_DEFAULT_VHOST: sgas
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "check_running"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    networks:
+      - sgas-network
+
+  # ============================================
+  # DATABASE - PostgreSQL
+  # ============================================
+  postgres:
+    image: postgres:16-alpine
+    container_name: sgas-postgres
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: sgas
+      POSTGRES_PASSWORD: sgas_secret
+      POSTGRES_DB: sgas_main
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init-scripts/postgres:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sgas -d sgas_main"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - sgas-network
+
+  # ============================================
+  # CACHE - Redis
+  # ============================================
+  redis:
+    image: redis:7-alpine
+    container_name: sgas-redis
+    ports:
+      - "6379:6379"
+    command: redis-server --appendonly yes --requirepass sgas_secret
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "sgas_secret", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - sgas-network
+
+  # ============================================
+  # IDENTITY - Keycloak (OAuth2/OIDC)
+  # ============================================
+  keycloak:
+    image: quay.io/keycloak/keycloak:23.0
+    container_name: sgas-keycloak
+    command: start-dev --import-realm
+    ports:
+      - "8080:8080"
+    environment:
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/sgas_main
+      KC_DB_USERNAME: sgas
+      KC_DB_PASSWORD: sgas_secret
+    volumes:
+      - ./keycloak/realm-export.json:/opt/keycloak/data/import/realm-export.json
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/8080"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+    networks:
+      - sgas-network
+
+  # ============================================
+  # OBJECT STORAGE - MinIO (S3 Compatible)
+  # ============================================
+  minio:
+    image: minio/minio:latest
+    container_name: sgas-minio
+    ports:
+      - "9000:9000"   # API
+      - "9001:9001"   # Console
+    environment:
+      MINIO_ROOT_USER: sgas_admin
+      MINIO_ROOT_PASSWORD: sgas_secret_key
+    command: server /data --console-address ":9001"
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 30s
+      timeout: 20s
+      retries: 3
+    networks:
+      - sgas-network
+
+  # ============================================
+  # ORCHESTRATOR - Node.js (API Gateway)
+  # ============================================
+  orchestrator:
+    build:
+      context: ../orchestrator
+      dockerfile: Dockerfile
+    container_name: sgas-orchestrator
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: development
+      PORT: 3000
+      RABBITMQ_URL: amqp://sgas:sgas_secret@rabbitmq:5672/sgas
+      REDIS_URL: redis://:sgas_secret@redis:6379
+      KEYCLOAK_URL: http://keycloak:8080
+      KEYCLOAK_REALM: sgas
+      KEYCLOAK_CLIENT_ID: sgas-orchestrator
+      POSTGRES_URL: postgresql://sgas:sgas_secret@postgres:5432/sgas_main
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    networks:
+      - sgas-network
+
+  # ============================================
+  # LOGIN SERVICE - .NET (Core Domain)
+  # ============================================
+  login-service-dotnet:
+    build:
+      context: ../microservices/login-service-dotnet
+      dockerfile: Dockerfile
+    container_name: sgas-login-service
+    ports:
+      - "5001:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__DefaultConnection: Host=postgres;Database=sgas_login;Username=sgas;Password=sgas_secret
+      RabbitMQ__Host: rabbitmq
+      RabbitMQ__Port: 5672
+      RabbitMQ__Username: sgas
+      RabbitMQ__Password: sgas_secret
+      RabbitMQ__VirtualHost: sgas
+      Keycloak__Authority: http://keycloak:8080/realms/sgas
+      Keycloak__Audience: sgas-api
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    networks:
+      - sgas-network
+
+  # ============================================
+  # PROFILE SERVICE - .NET (Core Domain)
+  # ============================================
+  profile-service-dotnet:
+    build:
+      context: ../microservices/profile-service-dotnet
+      dockerfile: Dockerfile
+    container_name: sgas-profile-service
+    ports:
+      - "5002:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__DefaultConnection: Host=postgres;Database=sgas_profile;Username=sgas;Password=sgas_secret
+      RabbitMQ__Host: rabbitmq
+      RabbitMQ__Port: 5672
+      RabbitMQ__Username: sgas
+      RabbitMQ__Password: sgas_secret
+      RabbitMQ__VirtualHost: sgas
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    networks:
+      - sgas-network
+
+  # ============================================
+  # NOTIFICATIONS SERVICE - .NET (Core Domain)
+  # ============================================
+  notifications-service-dotnet:
+    build:
+      context: ../microservices/notifications-service-dotnet
+      dockerfile: Dockerfile
+    container_name: sgas-notifications-service
+    ports:
+      - "5003:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__DefaultConnection: Host=postgres;Database=sgas_notifications;Username=sgas;Password=sgas_secret
+      RabbitMQ__Host: rabbitmq
+      RabbitMQ__Port: 5672
+      RabbitMQ__Username: sgas
+      RabbitMQ__Password: sgas_secret
+      RabbitMQ__VirtualHost: sgas
+      Redis__ConnectionString: redis:6379,password=sgas_secret
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - sgas-network
+
+  # ============================================
+  # LOGS SERVICE - .NET (Core Domain)
+  # ============================================
+  logs-service-dotnet:
+    build:
+      context: ../microservices/logs-service-dotnet
+      dockerfile: Dockerfile
+    container_name: sgas-logs-service
+    ports:
+      - "5004:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__DefaultConnection: Host=postgres;Database=sgas_logs;Username=sgas;Password=sgas_secret
+      RabbitMQ__Host: rabbitmq
+      RabbitMQ__Port: 5672
+      RabbitMQ__Username: sgas
+      RabbitMQ__Password: sgas_secret
+      RabbitMQ__VirtualHost: sgas
+      Elasticsearch__Url: http://elasticsearch:9200
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    networks:
+      - sgas-network
+
+  # ============================================
+  # EMAILS SERVICE - .NET (Core Domain)
+  # ============================================
+  emails-service-dotnet:
+    build:
+      context: ../microservices/emails-service-dotnet
+      dockerfile: Dockerfile
+    container_name: sgas-emails-service
+    ports:
+      - "5005:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__DefaultConnection: Host=postgres;Database=sgas_emails;Username=sgas;Password=sgas_secret
+      RabbitMQ__Host: rabbitmq
+      RabbitMQ__Port: 5672
+      RabbitMQ__Username: sgas
+      RabbitMQ__Password: sgas_secret
+      RabbitMQ__VirtualHost: sgas
+      Smtp__Host: mailhog
+      Smtp__Port: 1025
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    networks:
+      - sgas-network
+
+  # ============================================
+  # MARKETPLACE BACKEND - .NET (Core Domain)
+  # ============================================
+  marketplace-backend:
+    build:
+      context: ../marketplace/backend-dotnet
+      dockerfile: Dockerfile
+    container_name: sgas-marketplace-backend
+    ports:
+      - "5010:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__DefaultConnection: Host=postgres;Database=sgas_marketplace;Username=sgas;Password=sgas_secret
+      RabbitMQ__Host: rabbitmq
+      RabbitMQ__Port: 5672
+      RabbitMQ__Username: sgas
+      RabbitMQ__Password: sgas_secret
+      RabbitMQ__VirtualHost: sgas
+      MinIO__Endpoint: minio:9000
+      MinIO__AccessKey: sgas_admin
+      MinIO__SecretKey: sgas_secret_key
+      MinIO__BucketName: sgas-artifacts
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    networks:
+      - sgas-network
+
+  # ============================================
+  # MARKETPLACE BFF - Node.js (Gateway)
+  # ============================================
+  marketplace-bff:
+    build:
+      context: ../marketplace/bff-node
+      dockerfile: Dockerfile
+    container_name: sgas-marketplace-bff
+    ports:
+      - "3010:3000"
+    environment:
+      NODE_ENV: development
+      PORT: 3000
+      MARKETPLACE_BACKEND_URL: http://marketplace-backend:8080
+      REDIS_URL: redis://:sgas_secret@redis:6379
+      KEYCLOAK_URL: http://keycloak:8080
+      KEYCLOAK_REALM: sgas
+    depends_on:
+      - marketplace-backend
+      - redis
+    networks:
+      - sgas-network
+
+  # ============================================
+  # MARKETPLACE FRONTEND - React
+  # ============================================
+  marketplace-frontend:
+    build:
+      context: ../marketplace/frontend-react
+      dockerfile: Dockerfile
+    container_name: sgas-marketplace-frontend
+    ports:
+      - "3011:80"
+    depends_on:
+      - marketplace-bff
+    networks:
+      - sgas-network
+
+  # ============================================
+  # LOGIN UI - React MFE
+  # ============================================
+  login-ui-react:
+    build:
+      context: ../microfrontends/login-ui-react
+      dockerfile: Dockerfile
+    container_name: sgas-login-ui
+    ports:
+      - "3020:80"
+    networks:
+      - sgas-network
+
+  # ============================================
+  # PROFILE UI - Angular MFE
+  # ============================================
+  profile-ui-angular:
+    build:
+      context: ../microfrontends/profile-ui-angular
+      dockerfile: Dockerfile
+    container_name: sgas-profile-ui
+    ports:
+      - "3021:80"
+    networks:
+      - sgas-network
+
+  # ============================================
+  # SHELL CONTAINER - Host for MFEs
+  # ============================================
+  shell-container:
+    build:
+      context: ../microfrontends/shell-container
+      dockerfile: Dockerfile
+    container_name: sgas-shell
+    ports:
+      - "3030:80"
+    networks:
+      - sgas-network
+
+  # ============================================
+  # MAILHOG - Email Testing
+  # ============================================
+  mailhog:
+    image: mailhog/mailhog:latest
+    container_name: sgas-mailhog
+    ports:
+      - "1025:1025"   # SMTP
+      - "8025:8025"   # Web UI
+    networks:
+      - sgas-network
+
+# ============================================
+# VOLUMES
+# ============================================
+volumes:
+  rabbitmq_data:
+  postgres_data:
+  redis_data:
+  minio_data:
+
+# ============================================
+# NETWORKS
+# ============================================
+networks:
+  sgas-network:
+    driver: bridge

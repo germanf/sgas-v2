@@ -1,0 +1,74 @@
+{
+    "name": "@sgas/orchestrator",
+    "version": "1.0.0",
+    "description": "SGAS Orchestrator - API Gateway, WebSocket, Event Dispatch (Node.js)",
+    "main": "dist/index.js",
+    "scripts": {
+        "dev": "tsx watch src/index.ts",
+        "build": "tsc",
+        "start": "node dist/index.js",
+        "test": "vitest",
+        "test:coverage": "vitest --coverage",
+        "lint": "eslint src --ext .ts",
+        "lint:fix": "eslint src --ext .ts --fix",
+        "typecheck": "tsc --noEmit"
+    },
+    "keywords": [
+        "sgas",
+        "orchestrator",
+        "microservices",
+        "event-driven"
+    ],
+    "author": {
+        "name": "German F",
+        "url": "https://github.com/germanf"
+    },
+    "license": "MIT",
+    "repository": {
+        "type": "git",
+        "url": "https://github.com/germanf/sgas-v2.git"
+    },
+    "homepage": "https://github.com/germanf/sgas-v2#readme",
+    "bugs": {
+        "url": "https://github.com/germanf/sgas-v2/issues"
+    },
+    "dependencies": {
+        "amqplib": "^0.10.3",
+        "axios": "^1.6.2",
+        "compression": "^1.7.4",
+        "cookie-parser": "^1.4.6",
+        "cors": "^2.8.5",
+        "dotenv": "^16.3.1",
+        "express": "^4.18.2",
+        "express-rate-limit": "^7.1.5",
+        "helmet": "^7.1.0",
+        "ioredis": "^5.3.2",
+        "jose": "^5.2.0",
+        "morgan": "^1.10.0",
+        "prom-client": "^15.1.0",
+        "socket.io": "^4.6.1",
+        "uuid": "^9.0.1",
+        "winston": "^3.11.0",
+        "zod": "^3.22.4"
+    },
+    "devDependencies": {
+        "@types/amqplib": "^0.10.4",
+        "@types/compression": "^1.7.5",
+        "@types/cookie-parser": "^1.4.6",
+        "@types/cors": "^2.8.17",
+        "@types/express": "^4.17.21",
+        "@types/morgan": "^1.9.9",
+        "@types/node": "^20.10.4",
+        "@types/uuid": "^9.0.7",
+        "@typescript-eslint/eslint-plugin": "^6.14.0",
+        "@typescript-eslint/parser": "^6.14.0",
+        "@vitest/coverage-v8": "^1.1.0",
+        "eslint": "^8.55.0",
+        "tsx": "^4.6.2",
+        "typescript": "^5.3.3",
+        "vitest": "^1.1.0"
+    },
+    "engines": {
+        "node": ">=20.0.0"
+    }
+}

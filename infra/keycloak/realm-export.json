@@ -1,0 +1,266 @@
+{
+  "realm": "sgas",
+  "enabled": true,
+  "displayName": "SGAS - Sistema Gestor de Aspectos",
+  "displayNameHtml": "<div class=\"kc-logo-text\"><span>SGAS</span></div>",
+  "sslRequired": "external",
+  "registrationAllowed": true,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": true,
+  "editUsernameAllowed": false,
+  "bruteForceProtected": true,
+  "permanentLockout": false,
+  "maxFailureWaitSeconds": 900,
+  "minimumQuickLoginWaitSeconds": 60,
+  "waitIncrementSeconds": 60,
+  "quickLoginCheckMilliSeconds": 1000,
+  "maxDeltaTimeSeconds": 43200,
+  "failureFactor": 5,
+  "roles": {
+    "realm": [
+      {
+        "name": "admin",
+        "description": "Administrador del sistema SGAS",
+        "composite": false
+      },
+      {
+        "name": "publisher",
+        "description": "Puede publicar aspectos en el Marketplace",
+        "composite": false
+      },
+      {
+        "name": "consumer",
+        "description": "Puede instalar y usar aspectos",
+        "composite": false
+      }
+    ],
+    "client": {
+      "sgas-orchestrator": [
+        {
+          "name": "orchestrator-admin",
+          "description": "Admin del Orchestrator"
+        }
+      ],
+      "sgas-marketplace": [
+        {
+          "name": "marketplace-admin",
+          "description": "Admin del Marketplace"
+        },
+        {
+          "name": "marketplace-moderator",
+          "description": "Moderador del Marketplace"
+        }
+      ],
+      "sgas-cli": [
+        {
+          "name": "cli-user",
+          "description": "Usuario del CLI"
+        }
+      ]
+    }
+  },
+  "groups": [
+    {
+      "name": "administrators",
+      "path": "/administrators",
+      "realmRoles": ["admin"]
+    },
+    {
+      "name": "publishers",
+      "path": "/publishers",
+      "realmRoles": ["publisher", "consumer"]
+    },
+    {
+      "name": "consumers",
+      "path": "/consumers",
+      "realmRoles": ["consumer"]
+    }
+  ],
+  "defaultRoles": ["consumer"],
+  "clients": [
+    {
+      "clientId": "sgas-orchestrator",
+      "name": "SGAS Orchestrator",
+      "description": "API Gateway / Orchestrator",
+      "enabled": true,
+      "publicClient": false,
+      "bearerOnly": false,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": true,
+      "authorizationServicesEnabled": true,
+      "protocol": "openid-connect",
+      "redirectUris": [
+        "http://localhost:3000/*",
+        "https://orchestrator.sgas.local/*"
+      ],
+      "webOrigins": [
+        "http://localhost:3000",
+        "https://orchestrator.sgas.local"
+      ],
+      "attributes": {
+        "access.token.lifespan": "3600"
+      },
+      "secret": "orchestrator-secret-key"
+    },
+    {
+      "clientId": "sgas-marketplace",
+      "name": "SGAS Marketplace",
+      "description": "Marketplace de Aspectos",
+      "enabled": true,
+      "publicClient": false,
+      "bearerOnly": false,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": true,
+      "protocol": "openid-connect",
+      "redirectUris": [
+        "http://localhost:3010/*",
+        "http://localhost:3011/*",
+        "https://marketplace.sgas.local/*"
+      ],
+      "webOrigins": [
+        "http://localhost:3010",
+        "http://localhost:3011",
+        "https://marketplace.sgas.local"
+      ],
+      "secret": "marketplace-secret-key"
+    },
+    {
+      "clientId": "sgas-cli",
+      "name": "SGAS CLI",
+      "description": "Herramienta de línea de comandos",
+      "enabled": true,
+      "publicClient": true,
+      "bearerOnly": false,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": false,
+      "protocol": "openid-connect",
+      "redirectUris": [
+        "http://localhost:8400/callback"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      }
+    },
+    {
+      "clientId": "sgas-shell",
+      "name": "SGAS Shell Container",
+      "description": "Contenedor principal de MFEs",
+      "enabled": true,
+      "publicClient": true,
+      "bearerOnly": false,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "protocol": "openid-connect",
+      "redirectUris": [
+        "http://localhost:3030/*",
+        "https://app.sgas.local/*"
+      ],
+      "webOrigins": [
+        "http://localhost:3030",
+        "https://app.sgas.local"
+      ]
+    },
+    {
+      "clientId": "sgas-api",
+      "name": "SGAS API Resource",
+      "description": "Resource Server para APIs",
+      "enabled": true,
+      "publicClient": false,
+      "bearerOnly": true,
+      "protocol": "openid-connect"
+    }
+  ],
+  "users": [
+    {
+      "username": "admin",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Admin",
+      "lastName": "SGAS",
+      "email": "admin@sgas.local",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "admin123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": ["admin", "publisher", "consumer"],
+      "groups": ["/administrators"]
+    },
+    {
+      "username": "publisher",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Publisher",
+      "lastName": "Demo",
+      "email": "publisher@sgas.local",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "publisher123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": ["publisher", "consumer"],
+      "groups": ["/publishers"]
+    },
+    {
+      "username": "consumer",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Consumer",
+      "lastName": "Demo",
+      "email": "consumer@sgas.local",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "consumer123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": ["consumer"],
+      "groups": ["/consumers"]
+    }
+  ],
+  "clientScopes": [
+    {
+      "name": "sgas-aspects",
+      "description": "Scope para gestión de aspectos",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true"
+      },
+      "protocolMappers": [
+        {
+          "name": "aspect-permissions",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "multivalued": "true",
+            "claim.name": "aspect_permissions",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "smtpServer": {
+    "host": "mailhog",
+    "port": "1025",
+    "from": "no-reply@sgas.local",
+    "fromDisplayName": "SGAS Platform"
+  }
+}

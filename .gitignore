@@ -1,0 +1,73 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Build outputs
+dist/
+build/
+bin/
+obj/
+out/
+
+# .NET
+*.dll
+*.exe
+*.pdb
+*.cache
+*.user
+*.suo
+*.nupkg
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Environment
+.env
+.env.local
+.env.*.local
+*.env
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Testing
+coverage/
+.nyc_output/
+*.lcov
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Temporary
+tmp/
+temp/
+.tmp/
+
+# Secrets (never commit)
+*.pem
+*.key
+*.p12
+*.pfx
+cosign.key
+**/.sgas/keys/
+
+# Docker
+.docker/
+
+# Helm
+*.tgz
+Chart.lock
+
+# Terraform
+.terraform/
+*.tfstate*
