@@ -1,0 +1,139 @@
+/**
+ * SGAS Core System Protocol (MCP)
+ * 
+ * Defines contract for system-level events and control messages.
+ * Version: 1.0.0
+ * Owner: orchestrator
+ */
+
+// System event: Service health check
+event service.health.check v1 {
+  correlation_id: uuid
+  issued_at: timestamp
+  actor {
+    id: uuid
+    type: system
+  }
+  payload {
+    service_name: string
+    endpoint: string
+  }
+}
+
+// System event: Service health response
+event service.health.response v1 {
+  correlation_id: uuid
+  issued_at: timestamp
+  actor {
+    id: uuid
+    type: service
+  }
+  payload {
+    service_name: string
+    status: healthy | degraded | unhealthy
+    version: string
+    uptime_ms: int64
+  }
+}
+
+// System event: Aspect registered
+event aspect.registered v1 {
+  correlation_id: uuid
+  issued_at: timestamp
+  actor {
+    id: uuid
+    type: system
+  }
+  payload {
+    aspect_name: string
+    aspect_version: string
+    aspect_type: backend | frontend
+    contracts: string[] // List of contract names/versions
+  }
+}
+
+// System event: Aspect published
+event aspect.published v1 {
+  correlation_id: uuid
+  issued_at: timestamp
+  actor {
+    id: uuid
+    type: service
+  }
+  payload {
+    aspect_id: uuid
+    aspect_name: string
+    aspect_version: string
+    publisher: string
+    contract_hash: string // SHA256 of compiled TOON contracts
+    mcp_versions: string[] // Supported MCP versions
+    artifact_hash: string
+    artifact_size: int64
+    published_at: timestamp
+  }
+}
+
+// System event: Protocol version negotiation
+event protocol.negotiate v1 {
+  correlation_id: uuid
+  issued_at: timestamp
+  actor {
+    id: uuid
+    type: service
+  }
+  payload {
+    client_version: string
+    supported_versions: string[]
+    contracts_known: string[]
+  }
+}
+
+// System event: Protocol version response
+event protocol.negotiated v1 {
+  correlation_id: uuid
+  issued_at: timestamp
+  actor {
+    id: uuid
+    type: system
+  }
+  payload {
+    agreed_version: string
+    server_version: string
+    available_contracts: string[]
+  }
+}
+
+// System event: Contract validation error
+event contract.validation.error v1 {
+  correlation_id: uuid
+  issued_at: timestamp
+  actor {
+    id: uuid
+    type: system
+  }
+  payload {
+    message: string
+    contract_name: string
+    contract_version: string
+    expected_schema: string
+    received_data: string
+  }
+}
+
+// System event: Audit log
+event audit.log v1 {
+  correlation_id: uuid
+  issued_at: timestamp
+  actor {
+    id: uuid
+    type: user | service
+  }
+  payload {
+    action: string
+    resource_type: string
+    resource_id: uuid | string
+    status: success | failure
+    details: map[string]any
+    ip_address: string | null
+  }
+}
