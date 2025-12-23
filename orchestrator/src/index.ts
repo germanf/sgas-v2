@@ -26,9 +26,14 @@ import { EventBus } from './services/event-bus.js';
 import { AspectRegistry } from './services/aspect-registry.js';
 import { WebSocketManager } from './services/websocket-manager.js';
 import { RedisClient } from './services/redis-client.js';
+import { TOONParser } from './services/toon-parser.js';
 import { AuthMiddleware } from './middleware/auth.js';
 import { errorHandler } from './middleware/error-handler.js';
+import { mcpValidationMiddleware, mcpErrorHandler } from './middleware/mcp-validation.js';
 import { metricsMiddleware, metricsEndpoint } from './middleware/metrics.js';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import * as fs from 'fs/promises';
 
 // Routes
 import { aspectsRouter } from './routes/aspects.js';
@@ -39,6 +44,10 @@ import { marketplaceRouter } from './routes/marketplace.js';
 
 async function bootstrap(): Promise<void> {
     logger.info('🚀 Iniciando SGAS Orchestrator...');
+
+    // Get __dirname equivalent for ES modules
+    const __filename = fileURLToPath(import.meta.url);
+    const __dirname = path.dirname(__filename);
 
     // Initialize services
     const redis = new RedisClient(config.redis.url);
@@ -52,6 +61,28 @@ async function bootstrap(): Promise<void> {
     const aspectRegistry = new AspectRegistry(redis);
     await aspectRegistry.initialize();
     logger.info('✅ Registro de aspectos inicializado');
+
+    // Initialize TOON Parser and load contracts
+    const toonParser = new TOONParser();
+    try {
+        const authContractPath = path.join(__dirname, '../../docs/contracts/core/auth.toon');
+        const systemContractPath = path.join(__dirname, '../../docs/contracts/core/system.toon');
+
+        const authContent = await fs.readFile(authContractPath, 'utf-8');
+        const systemContent = await fs.readFile(systemContractPath, 'utf-8');
+
+        toonParser.parseContractFile(authContent);
+        toonParser.parseContractFile(systemContent);
+
+        const contracts = toonParser.listContracts();
+        logger.info(`✅ Contratos MCP cargados: ${contracts.length} eventos`);
+        contracts.forEach(c => {
+            logger.debug(`   📋 ${c.name} v${c.version}`);
+        });
+    } catch (err) {
+        logger.error('❌ Error al cargar contratos TOON:', err);
+        process.exit(1);
+    }
 
     // Create Express app
     const app = express();
@@ -86,6 +117,9 @@ async function bootstrap(): Promise<void> {
     app.use(morgan('combined', { stream: { write: (msg) => logger.http(msg.trim()) } }));
     app.use(metricsMiddleware);
 
+    // MCP Validation middleware
+    app.use(mcpValidationMiddleware(toonParser));
+
     // Rate limiting
     const limiter = rateLimit({
         windowMs: config.rateLimit.windowMs,
@@ -107,6 +141,7 @@ async function bootstrap(): Promise<void> {
         req.aspectRegistry = aspectRegistry;
         req.redis = redis;
         req.wsManager = wsManager;
+        (req as any).toonParser = toonParser;
         next();
     });
 
@@ -117,6 +152,9 @@ async function bootstrap(): Promise<void> {
     app.use('/api/events', authMiddleware.required(), eventsRouter);
     app.use('/api/proxy', authMiddleware.required(), proxyRouter);
     app.use('/api/marketplace', authMiddleware.optional(), marketplaceRouter);
+
+    // MCP Error handler
+    app.use(mcpErrorHandler);
 
     // Error handler
     app.use(errorHandler);
@@ -164,6 +202,7 @@ declare global {
             aspectRegistry: AspectRegistry;
             redis: RedisClient;
             wsManager: WebSocketManager;
+            toonParser?: TOONParser;
             user?: {
                 id: string;
                 username: string;
