@@ -53,11 +53,16 @@ public record PublishVersionRequest(
 public class AspectService : IAspectService
 {
     private readonly MarketplaceDbContext _db;
+    private readonly IContractService _contractService;
     private readonly ILogger<AspectService> _logger;
 
-    public AspectService(MarketplaceDbContext db, ILogger<AspectService> logger)
+    public AspectService(
+        MarketplaceDbContext db, 
+        IContractService contractService,
+        ILogger<AspectService> logger)
     {
         _db = db;
+        _contractService = contractService;
         _logger = logger;
     }
 
@@ -162,8 +167,78 @@ public class AspectService : IAspectService
 
         await _db.SaveChangesAsync();
 
+        // Register TOON contracts if manifest contains contract definitions
+        if (!string.IsNullOrEmpty(request.Manifest))
+        {
+            try
+            {
+                var contracts = ExtractContractsFromManifest(request.Manifest);
+                if (contracts.Any())
+                {
+                    await _contractService.RegisterContractsAsync(version.Id, contracts);
+                    _logger.LogInformation(
+                        "Registered {ContractCount} contracts for {Aspect} v{Version}",
+                        contracts.Count,
+                        aspectName,
+                        request.Version
+                    );
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(
+                    ex,
+                    "Failed to register contracts for {Aspect} v{Version}",
+                    aspectName,
+                    request.Version
+                );
+                // Don't throw - aspect version is published but contracts registration failed
+            }
+        }
+
         _logger.LogInformation("Version {Version} published for {Aspect}", request.Version, aspectName);
         return version;
+    }
+
+    private List<TOONContractDefinition> ExtractContractsFromManifest(string manifestJson)
+    {
+        var contracts = new List<TOONContractDefinition>();
+
+        try
+        {
+            // Parse manifest JSON to extract contracts
+            // Assuming manifest has: { events: { publishes: [], subscribes: [] }, contracts: [...] }
+            using (var doc = System.Text.Json.JsonDocument.Parse(manifestJson))
+            {
+                var root = doc.RootElement;
+
+                if (root.TryGetProperty("contracts", out var contractsEl) && contractsEl.ValueKind == System.Text.Json.JsonValueKind.Array)
+                {
+                    foreach (var contractEl in contractsEl.EnumerateArray())
+                    {
+                        if (contractEl.TryGetProperty("name", out var nameEl) &&
+                            contractEl.TryGetProperty("version", out var versionEl) &&
+                            contractEl.TryGetProperty("type", out var typeEl) &&
+                            contractEl.TryGetProperty("definition", out var defEl))
+                        {
+                            contracts.Add(new TOONContractDefinition
+                            {
+                                Name = nameEl.GetString() ?? "",
+                                Version = versionEl.GetInt32(),
+                                Type = typeEl.GetString() ?? "event",
+                                Definition = defEl.GetString() ?? ""
+                            });
+                        }
+                    }
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Error extracting contracts from manifest");
+        }
+
+        return contracts;
     }
 
     public async Task<bool> DeleteAsync(string name, Guid ownerId)
