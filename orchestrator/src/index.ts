@@ -27,10 +27,12 @@ import { AspectRegistry } from './services/aspect-registry.js';
 import { WebSocketManager } from './services/websocket-manager.js';
 import { RedisClient } from './services/redis-client.js';
 import { TOONParser } from './services/toon-parser.js';
+import { CachedTOONParser } from './services/contract-cache.js';
 import { AuthMiddleware } from './middleware/auth.js';
 import { errorHandler } from './middleware/error-handler.js';
 import { mcpValidationMiddleware, mcpErrorHandler } from './middleware/mcp-validation.js';
 import { metricsMiddleware, metricsEndpoint } from './middleware/metrics.js';
+import { mcpMetricsMiddleware } from './middleware/mcp-metrics.js';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import * as fs from 'fs/promises';
@@ -62,8 +64,11 @@ async function bootstrap(): Promise<void> {
     await aspectRegistry.initialize();
     logger.info('✅ Registro de aspectos inicializado');
 
-    // Initialize TOON Parser and load contracts
-    const toonParser = new TOONParser();
+    // Initialize TOON Parser with caching for performance
+    const toonParser = new CachedTOONParser({
+        ttlSeconds: config.cache?.contractTTL ?? 3600,
+        maxSize: config.cache?.maxContracts ?? 10000
+    });
     try {
         const authContractPath = path.join(__dirname, '../../docs/contracts/core/auth.toon');
         const systemContractPath = path.join(__dirname, '../../docs/contracts/core/system.toon');
@@ -75,10 +80,14 @@ async function bootstrap(): Promise<void> {
         toonParser.parseContractFile(systemContent);
 
         const contracts = toonParser.listContracts();
-        logger.info(`✅ Contratos MCP cargados: ${contracts.length} eventos`);
+        logger.info(`✅ Contratos MCP cargados: ${contracts.length} eventos (con cache)`);
         contracts.forEach(c => {
             logger.debug(`   📋 ${c.name} v${c.version}`);
         });
+
+        // Log cache configuration
+        const cacheStats = toonParser.getCacheStats();
+        logger.info(`📊 Cache configurado: TTL=${cacheStats.ttlSeconds}s, Max=${cacheStats.maxSize} contracts`);
     } catch (err) {
         logger.error('❌ Error al cargar contratos TOON:', err);
         process.exit(1);
@@ -116,6 +125,7 @@ async function bootstrap(): Promise<void> {
     app.use(cookieParser());
     app.use(morgan('combined', { stream: { write: (msg) => logger.http(msg.trim()) } }));
     app.use(metricsMiddleware);
+    app.use(mcpMetricsMiddleware);
 
     // MCP Validation middleware
     app.use(mcpValidationMiddleware(toonParser));
@@ -158,6 +168,12 @@ async function bootstrap(): Promise<void> {
 
     // Error handler
     app.use(errorHandler);
+
+    // Periodic cache metrics reporting
+    setInterval(() => {
+        const cacheStats = toonParser.getCacheStats();
+        logger.debug(`📊 Cache Stats: Hits=${cacheStats.hits}, Misses=${cacheStats.misses}, HitRate=${cacheStats.hitRate}, Size=${cacheStats.size}/${cacheStats.maxSize}`);
+    }, 60000); // Every minute
 
     // Start server
     httpServer.listen(config.port, () => {
@@ -202,7 +218,7 @@ declare global {
             aspectRegistry: AspectRegistry;
             redis: RedisClient;
             wsManager: WebSocketManager;
-            toonParser?: TOONParser;
+            toonParser?: CachedTOONParser;
             user?: {
                 id: string;
                 username: string;
