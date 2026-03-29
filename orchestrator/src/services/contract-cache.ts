@@ -25,7 +25,7 @@ export class ContractCache {
     /**
      * Get contract from cache
      */
-    get(contractName: string, version: number): any | null {
+    get(contractName: string, version: string): any | null {
         const key = `${contractName}:${version}`;
         const entry = this.cache.get(key);
 
@@ -50,7 +50,7 @@ export class ContractCache {
     /**
      * Set contract in cache
      */
-    set(contractName: string, version: number, contract: any): void {
+    set(contractName: string, version: string, contract: any): void {
         const key = `${contractName}:${version}`;
 
         // Check size limit - evict LRU if needed
@@ -175,7 +175,7 @@ export class CachedTOONParser extends TOONParser {
     /**
      * Get contract with cache lookup
      */
-    override getContract(contractName: string, version: number): any {
+    override getContract(contractName: string, version: string): any {
         // Try cache first
         const cached = this.contractCache.get(contractName, version);
         if (cached) {
@@ -196,7 +196,7 @@ export class CachedTOONParser extends TOONParser {
     /**
      * Validate message with cache
      */
-    override validateMessage(message: any, contractName: string, version: number): any {
+    override validateMessage(message: any, contractName: string, version: string): any {
         // Cached contract lookup in validateMessage
         const cached = this.contractCache.get(contractName, version);
         
@@ -234,7 +234,8 @@ export class CachedTOONParser extends TOONParser {
      * Helper for validation logic
      */
     private performValidation(message: any, contract: any): any {
-        // Re-use parent's validation logic
-        return super.validateMessage(message, contract.name, contract.version);
+        // Re-use parent's validation logic with string version
+        const version = String(contract.version);
+        return super.validateMessage(message, contract.name, version);
     }
 }

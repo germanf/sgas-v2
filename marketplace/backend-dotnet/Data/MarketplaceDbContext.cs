@@ -154,7 +154,9 @@ public class TOONContract
     public string ContractType { get; set; } = string.Empty;  // "event", "command", "query"
     public string Definition { get; set; } = string.Empty;    // TOON definition text
     public string DefinitionHash { get; set; } = string.Empty; // SHA256 hash for integrity check
+    public string? Fields { get; set; }                        // Comma-separated field names (optional)
     public bool IsDeprecated { get; set; } = false;
+    public string? DeprecatedIn { get; set; }                  // Migration path to newer version (optional)
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 

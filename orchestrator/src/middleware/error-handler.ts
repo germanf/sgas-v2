@@ -46,8 +46,8 @@ export function errorHandler(
     res.status(statusCode).json({
         error: err.message || 'Error interno del servidor',
         code,
-        ...(err.details && { details: err.details }),
-        ...(process.env.NODE_ENV === 'development' && { stack: err.stack }),
+        ...((typeof err.details !== 'undefined') ? { details: err.details } : {}),
+        ...((process.env.NODE_ENV === 'development' && err.stack) ? { stack: err.stack } : {}),
     });
 }
 

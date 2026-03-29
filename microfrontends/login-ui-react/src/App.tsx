@@ -5,7 +5,7 @@
  * Se comunica SOLO con el Orchestrator, nunca directamente con MBEs.
  */
 
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -24,13 +24,7 @@ const loginSchema = z.object({
 type LoginForm = z.infer<typeof loginSchema>;
 
 // Store simple con Zustand
-interface AuthState {
-    user: { id: string; username: string; email: string; roles: string[] } | null;
-    token: string | null;
-    isAuthenticated: boolean;
-    login: (token: string, user: any) => void;
-    logout: () => void;
-}
+// Note: Zustand store can be added later; keeping UI stateless for now.
 
 // Componente principal
 export default function App() {

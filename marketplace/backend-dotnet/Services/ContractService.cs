@@ -2,54 +2,52 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using SGAS.Marketplace.Data;
-using SGAS.Marketplace.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using SGAS.Marketplace.Data;
+using SGAS.Marketplace.Models;
+using DataTOONContract = SGAS.Marketplace.Data.TOONContract;
+using ModelTOONContract = SGAS.Marketplace.Models.TOONContract;
 
 namespace SGAS.Marketplace.Services;
 
 /// <summary>
 /// Service for managing TOON contracts in the Marketplace
-/// Responsible for storing, retrieving, and validating contracts
 /// </summary>
 public interface IContractService
 {
     /// <summary>
-    /// Register contracts when aspect version is published
+    /// Register contracts when an aspect version is published
     /// </summary>
-    Task RegisterContractsAsync(
-        Guid aspectVersionId,
-        IEnumerable<TOONContractDefinition> contracts
-    );
+    Task RegisterContractsAsync(Guid aspectVersionId, IEnumerable<TOONContractDefinition> contracts);
 
     /// <summary>
     /// Get all contracts for an aspect version
     /// </summary>
-    Task<IEnumerable<TOONContract>> GetContractsAsync(Guid aspectVersionId);
+    Task<IEnumerable<DataTOONContract>> GetContractsAsync(Guid aspectVersionId);
 
     /// <summary>
     /// Get specific contract by name and version
     /// </summary>
-    Task<TOONContract?> GetContractAsync(string contractName, int contractVersion);
+    Task<DataTOONContract?> GetContractAsync(string contractName, int contractVersion);
 
     /// <summary>
-    /// Verify contract hash integrity
+    /// Verify contract hash integrity across a set of contracts
     /// </summary>
-    bool VerifyContractHash(string expectedHash, IEnumerable<TOONContract> contracts);
+    bool VerifyContractHash(string expectedHash, IEnumerable<DataTOONContract> contracts);
 
     /// <summary>
-    /// Search contracts by name
+    /// Search contracts by name (LIKE pattern)
     /// </summary>
-    Task<IEnumerable<TOONContract>> SearchContractsAsync(string namePattern);
+    Task<IEnumerable<DataTOONContract>> SearchContractsAsync(string namePattern);
 
     /// <summary>
-    /// Get all versions of a contract
+    /// Get all versions of a contract by name
     /// </summary>
-    Task<IEnumerable<TOONContract>> GetContractVersionsAsync(string contractName);
+    Task<IEnumerable<DataTOONContract>> GetContractVersionsAsync(string contractName);
 
     /// <summary>
-    /// Mark contract as deprecated
+    /// Mark a contract version as deprecated
     /// </summary>
     Task DeprecateContractAsync(string contractName, int version, string? migrateToVersion = null);
 }
@@ -60,7 +58,7 @@ public record TOONContractDefinition
     public required int Version { get; init; }
     public required string Type { get; init; } // "event", "command", "query"
     public required string Definition { get; init; } // Raw TOON text
-    public List<string> Fields { get; init; } = new();
+    public IEnumerable<string> Fields { get; init; } = Array.Empty<string>();
 }
 
 public class ContractService : IContractService
@@ -74,24 +72,21 @@ public class ContractService : IContractService
         _logger = logger;
     }
 
-    public async Task RegisterContractsAsync(
-        Guid aspectVersionId,
-        IEnumerable<TOONContractDefinition> contracts
-    )
+    public async Task RegisterContractsAsync(Guid aspectVersionId, IEnumerable<TOONContractDefinition> contracts)
     {
-        var toonContracts = new List<TOONContract>();
+        var toAdd = new List<DataTOONContract>();
 
         foreach (var contract in contracts)
         {
-            var hash = TOONContract.ComputeDefinitionHash(contract.Definition);
+            var hash = ModelTOONContract.ComputeDefinitionHash(contract.Definition);
 
-            // Check if this exact contract already exists
-            var existing = await _db.TOONContracts
-                .FirstOrDefaultAsync(c =>
-                    c.ContractName == contract.Name &&
-                    c.ContractVersion == contract.Version &&
-                    c.DefinitionHash == hash
-                );
+            // Check if this exact contract already exists for this aspect version
+            var existing = await _db.TOONContracts.FirstOrDefaultAsync(c =>
+                c.AspectVersionId == aspectVersionId &&
+                c.ContractName == contract.Name &&
+                c.Version == contract.Version &&
+                c.DefinitionHash == hash
+            );
 
             if (existing != null)
             {
@@ -103,18 +98,20 @@ public class ContractService : IContractService
                 continue;
             }
 
-            var toonContract = new TOONContract
+            var toonContract = new DataTOONContract
             {
                 AspectVersionId = aspectVersionId,
                 ContractName = contract.Name,
-                ContractVersion = contract.Version,
+                Version = contract.Version,
                 ContractType = contract.Type,
                 Definition = contract.Definition,
                 DefinitionHash = hash,
-                Fields = string.Join(",", contract.Fields),
+                Fields = contract.Fields != null && contract.Fields.Any()
+                    ? string.Join(",", contract.Fields)
+                    : null
             };
 
-            toonContracts.Add(toonContract);
+            toAdd.Add(toonContract);
 
             _logger.LogInformation(
                 "Registered contract: {ContractName} v{Version} (hash: {Hash})",
@@ -124,45 +121,44 @@ public class ContractService : IContractService
             );
         }
 
-        if (toonContracts.Any())
+        if (toAdd.Any())
         {
-            _db.TOONContracts.AddRange(toonContracts);
+            _db.TOONContracts.AddRange(toAdd);
             await _db.SaveChangesAsync();
         }
     }
 
-    public async Task<IEnumerable<TOONContract>> GetContractsAsync(Guid aspectVersionId)
+    public async Task<IEnumerable<DataTOONContract>> GetContractsAsync(Guid aspectVersionId)
     {
         return await _db.TOONContracts
             .Where(c => c.AspectVersionId == aspectVersionId && !c.IsDeprecated)
             .OrderBy(c => c.ContractName)
-            .ThenBy(c => c.ContractVersion)
+            .ThenBy(c => c.Version)
             .ToListAsync();
     }
 
-    public async Task<TOONContract?> GetContractAsync(string contractName, int contractVersion)
+    public async Task<DataTOONContract?> GetContractAsync(string contractName, int contractVersion)
     {
         return await _db.TOONContracts
             .FirstOrDefaultAsync(c =>
                 c.ContractName == contractName &&
-                c.ContractVersion == contractVersion &&
+                c.Version == contractVersion &&
                 !c.IsDeprecated
             );
     }
 
-    public bool VerifyContractHash(string expectedHash, IEnumerable<TOONContract> contracts)
+    public bool VerifyContractHash(string expectedHash, IEnumerable<DataTOONContract> contracts)
     {
-        // Concatenate all contract hashes in order and compute aggregate hash
         var sortedHashes = contracts
             .OrderBy(c => c.ContractName)
-            .ThenBy(c => c.ContractVersion)
+            .ThenBy(c => c.Version)
             .Select(c => c.DefinitionHash)
             .ToList();
 
         var aggregateContent = string.Concat(sortedHashes);
-        var computedHash = TOONContract.ComputeDefinitionHash(aggregateContent);
+        var computedHash = ModelTOONContract.ComputeDefinitionHash(aggregateContent);
 
-        var isValid = computedHash == expectedHash;
+        var isValid = string.Equals(computedHash, expectedHash, StringComparison.OrdinalIgnoreCase);
 
         if (!isValid)
         {
@@ -176,37 +172,28 @@ public class ContractService : IContractService
         return isValid;
     }
 
-    public async Task<IEnumerable<TOONContract>> SearchContractsAsync(string namePattern)
+    public async Task<IEnumerable<DataTOONContract>> SearchContractsAsync(string namePattern)
     {
         var pattern = $"%{namePattern}%";
         return await _db.TOONContracts
-            .Where(c =>
-                EF.Functions.Like(c.ContractName, pattern) &&
-                !c.IsDeprecated
-            )
+            .Where(c => EF.Functions.Like(c.ContractName, pattern) && !c.IsDeprecated)
             .OrderBy(c => c.ContractName)
+            .ThenBy(c => c.Version)
             .ToListAsync();
     }
 
-    public async Task<IEnumerable<TOONContract>> GetContractVersionsAsync(string contractName)
+    public async Task<IEnumerable<DataTOONContract>> GetContractVersionsAsync(string contractName)
     {
         return await _db.TOONContracts
             .Where(c => c.ContractName == contractName)
-            .OrderBy(c => c.ContractVersion)
+            .OrderBy(c => c.Version)
             .ToListAsync();
     }
 
-    public async Task DeprecateContractAsync(
-        string contractName,
-        int version,
-        string? migrateToVersion = null
-    )
+    public async Task DeprecateContractAsync(string contractName, int version, string? migrateToVersion = null)
     {
         var contract = await _db.TOONContracts
-            .FirstOrDefaultAsync(c =>
-                c.ContractName == contractName &&
-                c.ContractVersion == version
-            );
+            .FirstOrDefaultAsync(c => c.ContractName == contractName && c.Version == version);
 
         if (contract == null)
             throw new KeyNotFoundException($"Contract {contractName} v{version} not found");

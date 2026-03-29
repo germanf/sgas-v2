@@ -23,6 +23,8 @@ namespace SGAS.Marketplace.Migrations
                     contract_type = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
                     definition = table.Column<string>(type: "text", nullable: false),
                     definition_hash = table.Column<string>(type: "character(64)", fixedLength: true, maxLength: 64, nullable: false),
+                    fields = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
+                    deprecated_in = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: true),
                     is_deprecated = table.Column<bool>(type: "boolean", nullable: false, defaultValue: false),
                     created_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false, defaultValueSql: "CURRENT_TIMESTAMP"),
                     updated_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false, defaultValueSql: "CURRENT_TIMESTAMP")
@@ -38,7 +40,7 @@ namespace SGAS.Marketplace.Migrations
                         onDelete: ReferentialAction.Cascade);
                     table.UniqueConstraint(
                         name: "uk_toon_contracts_aspect_contract_version",
-                        columns: new[] { "aspect_version_id", "contract_name", "version" });
+                        columns: x => new { x.aspect_version_id, x.contract_name, x.version });
                 });
 
             // Create aspect_version_metadata table for additional MCP-related fields
@@ -63,7 +65,7 @@ namespace SGAS.Marketplace.Migrations
                         onDelete: ReferentialAction.Cascade);
                     table.UniqueConstraint(
                         name: "uk_aspect_version_metadata_version_key",
-                        columns: new[] { "aspect_version_id", "metadata_key" });
+                        columns: x => new { x.aspect_version_id, x.metadata_key });
                 });
 
             // Create indexes for performance

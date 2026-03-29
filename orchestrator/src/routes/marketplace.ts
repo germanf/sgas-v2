@@ -38,8 +38,8 @@ router.get('/aspects', async (req: Request, res: Response, next: NextFunction) =
  * Obtener detalle de un aspecto del Marketplace
  */
 router.get('/aspects/:name', async (req: Request, res: Response, next: NextFunction) => {
+    const { name } = req.params;
     try {
-        const { name } = req.params;
 
         const response = await axios.get(`${config.marketplace.url}/api/aspects/${name}`, {
             timeout: 10000,
@@ -61,8 +61,8 @@ router.get('/aspects/:name', async (req: Request, res: Response, next: NextFunct
  * Obtener versión específica
  */
 router.get('/aspects/:name/:version', async (req: Request, res: Response, next: NextFunction) => {
+    const { name, version } = req.params;
     try {
-        const { name, version } = req.params;
 
         const response = await axios.get(
             `${config.marketplace.url}/api/aspects/${name}/${version}`,

@@ -47,9 +47,8 @@ import { marketplaceRouter } from './routes/marketplace.js';
 async function bootstrap(): Promise<void> {
     logger.info('🚀 Iniciando SGAS Orchestrator...');
 
-    // Get __dirname equivalent for ES modules
-    const __filename = fileURLToPath(import.meta.url);
-    const __dirname = path.dirname(__filename);
+    // Base directory for resolving paths without import.meta
+    const baseDir = path.resolve(process.cwd());
 
     // Initialize services
     const redis = new RedisClient(config.redis.url);
@@ -70,19 +69,22 @@ async function bootstrap(): Promise<void> {
         maxSize: config.cache?.maxContracts ?? 10000
     });
     try {
-        const authContractPath = path.join(__dirname, '../../docs/contracts/core/auth.toon');
-        const systemContractPath = path.join(__dirname, '../../docs/contracts/core/system.toon');
+        const authContractPath = path.resolve(baseDir, '../docs/contracts/core/auth.toon');
+        const systemContractPath = path.resolve(baseDir, '../docs/contracts/core/system.toon');
 
         const authContent = await fs.readFile(authContractPath, 'utf-8');
         const systemContent = await fs.readFile(systemContractPath, 'utf-8');
 
-        toonParser.parseContractFile(authContent);
-        toonParser.parseContractFile(systemContent);
+        const authContracts = toonParser.parseContractFile(authContent);
+        const systemContracts = toonParser.parseContractFile(systemContent);
 
-        const contracts = toonParser.listContracts();
-        logger.info(`✅ Contratos MCP cargados: ${contracts.length} eventos (con cache)`);
-        contracts.forEach(c => {
-            logger.debug(`   📋 ${c.name} v${c.version}`);
+        toonParser.registerContracts(authContracts);
+        toonParser.registerContracts(systemContracts);
+
+        const contractKeys = toonParser.listContracts();
+        logger.info(`✅ Contratos MCP cargados: ${contractKeys.length} eventos (con cache)`);
+        contractKeys.forEach(key => {
+            logger.debug(`   📋 ${key}`);
         });
 
         // Log cache configuration

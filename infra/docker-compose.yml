@@ -396,10 +396,12 @@ services:
   shell-container:
     build:
       context: ../microfrontends/shell-container
-      dockerfile: Dockerfile
+      dockerfile: Dockerfile.nginx
     container_name: sgas-shell
     ports:
       - "3030:80"
+    depends_on:
+      - login-ui-react
     networks:
       - sgas-network
 

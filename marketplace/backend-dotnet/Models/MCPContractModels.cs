@@ -182,7 +182,14 @@ public record AspectPublishedEvent
     public Guid CorrelationId { get; set; }
     public DateTime IssuedAt { get; set; }
     public ActorInfo Actor { get; set; } = new();
-    public AspectPublishedPayload Payload { get; set; } = new();
+    public AspectPublishedPayload Payload { get; set; } = new AspectPublishedPayload
+    {
+        AspectName = string.Empty,
+        AspectVersion = "0.0.0",
+        Publisher = "service",
+        ContractHash = string.Empty,
+        ArtifactHash = string.Empty
+    };
 }
 
 public record ActorInfo
