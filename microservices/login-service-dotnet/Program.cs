@@ -8,6 +8,8 @@
 using SGAS.LoginService.Data;
 using SGAS.LoginService.Services;
 using SGAS.LoginService.Events;
+using SGAS.LoginService.Validation;
+using SGAS.LoginService.Contracts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
@@ -52,6 +54,9 @@ builder.Services.AddAuthorization();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<IPasswordService, PasswordService>();
+
+// MCP Validation
+builder.Services.AddScoped<IMCPValidator, MCPValidator>();
 
 // Event Bus
 builder.Services.AddSingleton<IEventBus, RabbitMQEventBus>();

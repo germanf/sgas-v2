@@ -1,0 +1,84 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.5.2.0
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "marketplace", "marketplace", "{7F7C1C36-E87C-4E69-1718-E6B2E24C79A2}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "microservices", "microservices", "{8A367DDA-5161-A942-4F09-60E4726C9306}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "backend-dotnet", "backend-dotnet", "{063EE2B2-5C85-C7C2-BBDC-183BB4C03C29}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MarketplaceService", "marketplace\backend-dotnet\MarketplaceService.csproj", "{086AC8BB-D06F-B2E0-F0F0-804179513FE7}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "emails-service-dotnet", "emails-service-dotnet", "{E1E81104-5024-96C1-4852-E826356F89F2}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EmailsService", "microservices\emails-service-dotnet\EmailsService.csproj", "{26EC069C-8146-792F-6520-0FC0B331911A}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "login-service-dotnet", "login-service-dotnet", "{0B3AC10F-C79D-427B-AD41-1EC99D6B5A2E}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LoginService", "microservices\login-service-dotnet\LoginService.csproj", "{C576FC61-E7D9-485E-31F6-5CAE982CC8AF}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "logs-service-dotnet", "logs-service-dotnet", "{B2B4827F-1BA5-9F8A-0A67-E7F565753D4D}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LogsService", "microservices\logs-service-dotnet\LogsService.csproj", "{2BD432BC-28E4-41BA-9F08-285F9B08B5A8}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "notifications-service-dotnet", "notifications-service-dotnet", "{ED1D186D-6513-BB27-D372-F84C576B32FD}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NotificationsService", "microservices\notifications-service-dotnet\NotificationsService.csproj", "{884EE7BE-2043-1174-6BC8-F6A8A8EF4B6E}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "profile-service-dotnet", "profile-service-dotnet", "{2A4A5CAF-416C-27A7-2174-E53447207F76}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ProfileService", "microservices\profile-service-dotnet\ProfileService.csproj", "{F90B23EB-F882-B5AB-CEEF-AD78E72AB29B}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{086AC8BB-D06F-B2E0-F0F0-804179513FE7}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{086AC8BB-D06F-B2E0-F0F0-804179513FE7}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{086AC8BB-D06F-B2E0-F0F0-804179513FE7}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{086AC8BB-D06F-B2E0-F0F0-804179513FE7}.Release|Any CPU.Build.0 = Release|Any CPU
+		{26EC069C-8146-792F-6520-0FC0B331911A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{26EC069C-8146-792F-6520-0FC0B331911A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{26EC069C-8146-792F-6520-0FC0B331911A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{26EC069C-8146-792F-6520-0FC0B331911A}.Release|Any CPU.Build.0 = Release|Any CPU
+		{C576FC61-E7D9-485E-31F6-5CAE982CC8AF}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C576FC61-E7D9-485E-31F6-5CAE982CC8AF}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C576FC61-E7D9-485E-31F6-5CAE982CC8AF}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C576FC61-E7D9-485E-31F6-5CAE982CC8AF}.Release|Any CPU.Build.0 = Release|Any CPU
+		{2BD432BC-28E4-41BA-9F08-285F9B08B5A8}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2BD432BC-28E4-41BA-9F08-285F9B08B5A8}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2BD432BC-28E4-41BA-9F08-285F9B08B5A8}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2BD432BC-28E4-41BA-9F08-285F9B08B5A8}.Release|Any CPU.Build.0 = Release|Any CPU
+		{884EE7BE-2043-1174-6BC8-F6A8A8EF4B6E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{884EE7BE-2043-1174-6BC8-F6A8A8EF4B6E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{884EE7BE-2043-1174-6BC8-F6A8A8EF4B6E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{884EE7BE-2043-1174-6BC8-F6A8A8EF4B6E}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F90B23EB-F882-B5AB-CEEF-AD78E72AB29B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F90B23EB-F882-B5AB-CEEF-AD78E72AB29B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F90B23EB-F882-B5AB-CEEF-AD78E72AB29B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F90B23EB-F882-B5AB-CEEF-AD78E72AB29B}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{063EE2B2-5C85-C7C2-BBDC-183BB4C03C29} = {7F7C1C36-E87C-4E69-1718-E6B2E24C79A2}
+		{086AC8BB-D06F-B2E0-F0F0-804179513FE7} = {063EE2B2-5C85-C7C2-BBDC-183BB4C03C29}
+		{E1E81104-5024-96C1-4852-E826356F89F2} = {8A367DDA-5161-A942-4F09-60E4726C9306}
+		{26EC069C-8146-792F-6520-0FC0B331911A} = {E1E81104-5024-96C1-4852-E826356F89F2}
+		{0B3AC10F-C79D-427B-AD41-1EC99D6B5A2E} = {8A367DDA-5161-A942-4F09-60E4726C9306}
+		{C576FC61-E7D9-485E-31F6-5CAE982CC8AF} = {0B3AC10F-C79D-427B-AD41-1EC99D6B5A2E}
+		{B2B4827F-1BA5-9F8A-0A67-E7F565753D4D} = {8A367DDA-5161-A942-4F09-60E4726C9306}
+		{2BD432BC-28E4-41BA-9F08-285F9B08B5A8} = {B2B4827F-1BA5-9F8A-0A67-E7F565753D4D}
+		{ED1D186D-6513-BB27-D372-F84C576B32FD} = {8A367DDA-5161-A942-4F09-60E4726C9306}
+		{884EE7BE-2043-1174-6BC8-F6A8A8EF4B6E} = {ED1D186D-6513-BB27-D372-F84C576B32FD}
+		{2A4A5CAF-416C-27A7-2174-E53447207F76} = {8A367DDA-5161-A942-4F09-60E4726C9306}
+		{F90B23EB-F882-B5AB-CEEF-AD78E72AB29B} = {2A4A5CAF-416C-27A7-2174-E53447207F76}
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {503AB04F-0146-4695-B3C6-E61FDCEC05CB}
+	EndGlobalSection
+EndGlobal

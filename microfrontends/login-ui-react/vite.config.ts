@@ -9,8 +9,7 @@ export default defineConfig({
             name: 'loginUI',
             filename: 'remoteEntry.js',
             exposes: {
-                './App': './src/App.tsx',
-                './LoginForm': './src/components/LoginForm.tsx',
+                './App': './src/App.tsx'
             },
             shared: ['react', 'react-dom', 'react-router-dom'],
         }),

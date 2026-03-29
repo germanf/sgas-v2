@@ -47,6 +47,7 @@ builder.Services.AddAuthorization();
 builder.Services.AddScoped<IAspectService, AspectService>();
 builder.Services.AddSingleton<IStorageService, MinioStorageService>();
 builder.Services.AddSingleton<ISignatureService, SignatureService>();
+builder.Services.AddScoped<IContractService, ContractService>();
 
 // Validation
 builder.Services.AddFluentValidationAutoValidation();
