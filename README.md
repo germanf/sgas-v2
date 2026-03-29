@@ -13,10 +13,10 @@ SGAS es una plataforma de microservicios event-driven para gestionar "aspectos" 
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│                        CLIENTES                                  │
-│   ┌───────────┐   ┌───────────┐   ┌───────────┐               │
-│   │ Shell MFE │   │ React MFE │   │Angular MFE│               │
-└───────────────┼───────────────┼───────────────┼───────────────────┘
+│                        CLIENTES                                 │
+│   ┌───────────┐   ┌───────────┐   ┌───────────┐                 │
+│   │ Shell MFE │   │ React MFE │   │Angular MFE│                 │
+└───────────────┼───────────────┼───────────────┼─────────────────┘
                 │               │               │
                 └───────────────┼───────────────┘
                                 │
@@ -32,8 +32,8 @@ SGAS es una plataforma de microservicios event-driven para gestionar "aspectos" 
     └───────┬───────┘   └───────────────┘   └───────────────┘
             │
     ┌───────▼───────────────────────────────────────────────┐
-    │                MICRO-BACKENDS (.NET)                   │
-    │  Login │ Profile │ Notif. │ Logs │ Emails │ Market.  │
+    │                MICRO-BACKENDS (.NET)                  │
+    │  Login │ Profile │ Notif. │ Logs │ Emails │ Market.   │
     └───────────────────────────────────────────────────────┘
 ```
 
