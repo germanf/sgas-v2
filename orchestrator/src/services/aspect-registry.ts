@@ -48,7 +48,7 @@ const HEALTH_CHECK_INTERVAL = 30000; // 30 seconds
 
 export class AspectRegistry {
     private redis: RedisClient;
-    private healthCheckTimer?: NodeJS.Timer;
+    private healthCheckTimer?: NodeJS.Timeout;
 
     constructor(redis: RedisClient) {
         this.redis = redis;

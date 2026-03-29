@@ -10,6 +10,8 @@ public class MarketplaceDbContext : DbContext
     public DbSet<AspectVersion> AspectVersions => Set<AspectVersion>();
     public DbSet<Rating> Ratings => Set<Rating>();
     public DbSet<Download> Downloads => Set<Download>();
+    public DbSet<TOONContract> TOONContracts => Set<TOONContract>();
+    public DbSet<AspectVersionMetadata> AspectVersionMetadata => Set<AspectVersionMetadata>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -39,6 +41,29 @@ public class MarketplaceDbContext : DbContext
         {
             entity.HasKey(e => e.Id);
             entity.HasIndex(e => e.DownloadedAt);
+        });
+
+        // MCP Contract entities
+        modelBuilder.Entity<TOONContract>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.ToTable("toon_contracts");
+            entity.HasIndex(e => e.ContractName);
+            entity.HasIndex(e => e.DefinitionHash);
+            entity.HasOne(e => e.AspectVersion).WithMany(av => av.Contracts).HasForeignKey(e => e.AspectVersionId);
+            entity.HasIndex(e => new { e.AspectVersionId, e.ContractName, e.Version }).IsUnique();
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.UpdatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+        });
+
+        modelBuilder.Entity<AspectVersionMetadata>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.ToTable("aspect_version_metadata");
+            entity.HasIndex(e => e.MetadataKey);
+            entity.HasOne(e => e.AspectVersion).WithMany(av => av.Metadata).HasForeignKey(e => e.AspectVersionId);
+            entity.HasIndex(e => new { e.AspectVersionId, e.MetadataKey }).IsUnique();
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
         });
     }
 }
@@ -89,6 +114,8 @@ public class AspectVersion
     public DateTime PublishedAt { get; set; } = DateTime.UtcNow;
 
     public Aspect Aspect { get; set; } = null!;
+    public ICollection<TOONContract> Contracts { get; set; } = new List<TOONContract>();
+    public ICollection<AspectVersionMetadata> Metadata { get; set; } = new List<AspectVersionMetadata>();
 }
 
 public class Rating
@@ -112,4 +139,41 @@ public class Download
     public string? IpAddress { get; set; }
     public string? UserAgent { get; set; }
     public DateTime DownloadedAt { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>
+/// Representa un contrato TOON (Semantic Message Contract) asociado a una versión de aspecto.
+/// Los contratos definen la estructura de eventos que publica/consume un aspecto.
+/// </summary>
+public class TOONContract
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid AspectVersionId { get; set; }
+    public string ContractName { get; set; } = string.Empty;  // e.g., "login.request"
+    public int Version { get; set; }                            // e.g., 1
+    public string ContractType { get; set; } = string.Empty;  // "event", "command", "query"
+    public string Definition { get; set; } = string.Empty;    // TOON definition text
+    public string DefinitionHash { get; set; } = string.Empty; // SHA256 hash for integrity check
+    public string? Fields { get; set; }                        // Comma-separated field names (optional)
+    public bool IsDeprecated { get; set; } = false;
+    public string? DeprecatedIn { get; set; }                  // Migration path to newer version (optional)
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+
+    public AspectVersion AspectVersion { get; set; } = null!;
+}
+
+/// <summary>
+/// Almacena metadata adicional de una versión de aspecto relacionada con MCP.
+/// Útil para extensibilidad sin alterar schema de AspectVersion.
+/// </summary>
+public class AspectVersionMetadata
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid AspectVersionId { get; set; }
+    public string MetadataKey { get; set; } = string.Empty;    // e.g., "mcp_version", "contract_count"
+    public string MetadataValue { get; set; } = string.Empty;  // Value (JSON if complex)
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    public AspectVersion AspectVersion { get; set; } = null!;
 }

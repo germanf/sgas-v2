@@ -1,0 +1,29 @@
+{
+  "name": "@sgas/shell-container",
+  "version": "1.0.0",
+  "description": "SGAS Shell Container - Module Federation Host",
+  "author": "German F <https://github.com/germanf>",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "lint": "eslint src --ext .ts,.tsx"
+  },
+  "dependencies": {
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "react-router-dom": "^6.20.0"
+  },
+  "devDependencies": {
+    "@types/react": "^18.2.37",
+    "@types/react-dom": "^18.2.15",
+    "@vitejs/plugin-react": "^4.2.1",
+    "@module-federation/enhanced": "^0.2.0",
+    "@originjs/vite-plugin-federation": "^1.4.1",
+    "vite": "^5.0.8",
+    "typescript": "^5.3.3",
+    "eslint": "^8.54.0"
+  }
+}

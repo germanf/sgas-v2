@@ -1,5 +1,7 @@
 using System.Text.Json;
 using SGAS.LoginService.Services;
+using SGAS.LoginService.Validation;
+using SGAS.LoginService.Contracts;
 
 namespace SGAS.LoginService.Events;
 
@@ -12,15 +14,18 @@ public class LoginEventConsumer : BackgroundService
     private readonly IEventBus _eventBus;
     private readonly IServiceProvider _serviceProvider;
     private readonly ILogger<LoginEventConsumer> _logger;
+    private readonly IMCPValidator _mcpValidator;
 
     public LoginEventConsumer(
         IEventBus eventBus,
         IServiceProvider serviceProvider,
-        ILogger<LoginEventConsumer> logger)
+        ILogger<LoginEventConsumer> logger,
+        IMCPValidator mcpValidator)
     {
         _eventBus = eventBus;
         _serviceProvider = serviceProvider;
         _logger = logger;
+        _mcpValidator = mcpValidator;
     }
 
     protected override Task ExecuteAsync(CancellationToken stoppingToken)
@@ -43,66 +48,74 @@ public class LoginEventConsumer : BackgroundService
             var authService = scope.ServiceProvider.GetRequiredService<IAuthService>();
 
             // Parsear el mensaje
-            var message = JsonSerializer.Deserialize<EventMessage<LoginRequestPayload>>(messageBody, new JsonSerializerOptions
+            var message = JsonSerializer.Deserialize<LoginRequest>(messageBody, new JsonSerializerOptions
             {
                 PropertyNameCaseInsensitive = true
             });
 
-            if (message?.Payload == null)
+            if (message == null)
             {
-                _logger.LogWarning("Payload de login vacío");
+                _logger.LogWarning("Mensaje de login vacío o inválido");
                 return;
             }
 
+            // 1. VALIDACIÓN PROTOCOLO MCP
+            var protocolResult = _mcpValidator.ValidateEvent(message);
+            if (!protocolResult.IsValid)
+            {
+                _logger.LogError("MCP protocol error: {Error}", protocolResult.Message);
+                // En caso de error de protocolo, rechazamos sin procesar
+                return;
+            }
+
+            // 2. VALIDACIÓN VERSIÓN DE EVENTO
+            var versionResult = _mcpValidator.ValidateEventVersion("login.request", 1, message);
+            if (!versionResult.IsValid)
+            {
+                _logger.LogError("Incompatible event version: {Error}", versionResult.Message);
+                // Rechazamos si la versión no es compatible
+                return;
+            }
+
+            // 3. LÓGICA DE NEGOCIO
             var payload = message.Payload;
+
+            _logger.LogInformation("Validación MCP exitosa. Procesando login para {Email}", 
+                payload.Email);
 
             // Procesar login
             var result = await authService.LoginAsync(
-                new DTOs.LoginRequest(payload.Username, payload.Password),
-                payload.IpAddress,
-                payload.UserAgent
+                new DTOs.LoginRequest(payload.Email, payload.PasswordHash),
+                null,
+                null
             );
 
-            // Publicar respuesta
-            await _eventBus.PublishAsync("login.response", new
+            // Publicar respuesta con MCP headers
+            var responseEvent = new LoginResponse
             {
                 CorrelationId = message.CorrelationId,
-                Success = result.Success,
-                Message = result.Message,
-                Data = result.Data != null ? new
+                IssuedAt = DateTime.UtcNow,
+                Actor = new Actor { Id = Guid.NewGuid(), Type = "service" },
+                Payload = new LoginResponsePayload
                 {
-                    AccessToken = result.Data.AccessToken,
-                    RefreshToken = result.Data.RefreshToken,
-                    ExpiresAt = result.Data.ExpiresAt,
-                    User = result.Data.User
-                } : null
-            }, message.CorrelationId);
+                    Success = result.Success,
+                    Message = result.Message,
+                    AccessToken = result.Data?.AccessToken,
+                    RefreshToken = result.Data?.RefreshToken,
+                    ExpiresAt = result.Data?.ExpiresAt
+                }
+            };
 
-            _logger.LogInformation("Login procesado para {Username}: {Success}", 
-                payload.Username, result.Success);
+            await _eventBus.PublishAsync("login.response", responseEvent);
+
+            _logger.LogInformation(
+                "Published: login.response (correlation_id: {CorrelationId}, success: {Success})",
+                message.CorrelationId,
+                result.Success);
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error procesando login.request");
         }
     }
-}
-
-// Clases auxiliares para deserialización
-public class EventMessage<T>
-{
-    public string Id { get; set; } = string.Empty;
-    public string Type { get; set; } = string.Empty;
-    public string Source { get; set; } = string.Empty;
-    public string Timestamp { get; set; } = string.Empty;
-    public string CorrelationId { get; set; } = string.Empty;
-    public T? Payload { get; set; }
-}
-
-public class LoginRequestPayload
-{
-    public string Username { get; set; } = string.Empty;
-    public string Password { get; set; } = string.Empty;
-    public string? IpAddress { get; set; }
-    public string? UserAgent { get; set; }
 }

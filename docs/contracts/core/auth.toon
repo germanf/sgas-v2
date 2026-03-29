@@ -1,0 +1,111 @@
+/**
+ * SGAS Core Authentication Protocol (MCP)
+ * 
+ * Defines contract for all authentication-related events.
+ * Version: 1.0.0
+ * Owner: login-service-dotnet
+ */
+
+// Core event: Login request
+event login.request v1 {
+  correlation_id: uuid
+  issued_at: timestamp
+  actor {
+    id: uuid
+    type: user | service
+  }
+  payload {
+    email: string
+    password_hash: string
+  }
+}
+
+// Core event: Login response (success)
+event login.response v1 {
+  correlation_id: uuid @required
+  issued_at: timestamp
+  actor {
+    id: uuid
+    type: service
+  }
+  payload {
+    user_id: uuid
+    access_token: string
+    refresh_token: string
+    expires_in: int64
+  }
+}
+
+// Core event: Login failed
+event login.failed v1 {
+  correlation_id: uuid @required
+  issued_at: timestamp
+  actor {
+    id: uuid
+    type: service
+  }
+  payload {
+    reason: string
+    attempt_count: int32
+    locked_until: timestamp | null
+  }
+}
+
+// Core event: User registered
+event user.registered v1 {
+  correlation_id: uuid
+  issued_at: timestamp
+  actor {
+    id: uuid
+    type: service
+  }
+  payload {
+    user_id: uuid
+    email: string
+    name: string
+    created_at: timestamp
+  }
+}
+
+// Core event: Token refreshed
+event token.refreshed v1 {
+  correlation_id: uuid
+  issued_at: timestamp
+  actor {
+    id: uuid
+    type: service
+  }
+  payload {
+    user_id: uuid
+    access_token: string
+    expires_in: int64
+  }
+}
+
+// Core event: Logout
+event logout.request v1 {
+  correlation_id: uuid
+  issued_at: timestamp
+  actor {
+    id: uuid
+    type: user
+  }
+  payload {
+    user_id: uuid
+    session_id: uuid
+  }
+}
+
+// Core event: Logout response
+event logout.completed v1 {
+  correlation_id: uuid
+  issued_at: timestamp
+  actor {
+    id: uuid
+    type: service
+  }
+  payload {
+    user_id: uuid
+    session_id: uuid
+  }
+}

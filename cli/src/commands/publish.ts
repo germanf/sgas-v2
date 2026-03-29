@@ -15,6 +15,7 @@ import { exec } from 'child_process';
 import { promisify } from 'util';
 import { ConfigStore } from '../utils/config-store.js';
 import { SignatureService } from '../utils/signature.js';
+import { TOONContractValidator } from '../utils/toon-validator.js';
 
 const execAsync = promisify(exec);
 
@@ -125,6 +126,29 @@ export default class Publish extends Command {
                 options: { persistentOutput: true },
             },
             {
+                title: 'Validando contratos TOON',
+                task: async (ctx, task) => {
+                    const validator = new TOONContractValidator();
+                    const result = validator.validateAspect(projectPath);
+
+                    if (result.hasErrors) {
+                        const errorDetails = result.errors
+                            .map(e => `  ❌ ${e.contract}: ${e.message}`)
+                            .join('\n');
+                        throw new Error(`Contratos inválidos:\n${errorDetails}`);
+                    }
+
+                    ctx.contractsValidation = result;
+                    
+                    let output = `${result.contractsFound} contrato(s) validado(s)`;
+                    if (result.hasWarnings) {
+                        output += ` (⚠️  ${result.warnings.length} warning(s))`;
+                    }
+                    task.output = output;
+                },
+                options: { persistentOutput: true },
+            },
+            {
                 title: 'Empaquetando aspecto',
                 task: async (ctx) => {
                     const tarPath = path.join(projectPath, `${manifest.name}-${manifest.version}.tar.gz`);
@@ -229,6 +253,21 @@ export default class Publish extends Command {
 
                 if (flags.draft) {
                     this.log(chalk.yellow('\n  ⚠️  Publicado como borrador. Apruebe desde el Marketplace.'));
+                }
+            }
+
+            // Mostrar detalles de validación de contratos
+            if (ctx.contractsValidation) {
+                this.log(chalk.blue('\n📋 Contratos TOON:'));
+                ctx.contractsValidation.contracts.forEach(c => {
+                    this.log(`  ✅ ${c.name} v${c.version} (${c.events} eventos)`);
+                });
+                
+                if (ctx.contractsValidation.hasWarnings) {
+                    this.log(chalk.yellow('\n  ⚠️  Warnings:'));
+                    ctx.contractsValidation.warnings.forEach(w => {
+                        this.log(`    - ${w.contract}: ${w.message}`);
+                    });
                 }
             }
 

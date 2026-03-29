@@ -74,4 +74,10 @@ export const config = {
     marketplace: {
         url: env.MARKETPLACE_URL,
     },
+
+    // Cache configuration for TOON contracts
+    cache: {
+        contractTTL: 3600, // seconds
+        maxContracts: 10000,
+    },
 };

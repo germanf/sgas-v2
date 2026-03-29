@@ -11,13 +11,16 @@ import helmet from 'helmet';
 import compression from 'compression';
 import rateLimit from 'express-rate-limit';
 import axios, { AxiosError } from 'axios';
-import Redis from 'ioredis';
+import { Redis } from 'ioredis';
 import { createLogger, format, transports } from 'winston';
 
 const app = express();
-const PORT = process.env.PORT || 3010;
-const BACKEND_URL = process.env.BACKEND_URL || 'http://marketplace-backend:5000';
-const REDIS_URL = process.env.REDIS_URL || 'redis://localhost:6379';
+const PORT = Number(process.env.PORT) || 3010;
+const BACKEND_URL =
+    process.env.MARKETPLACE_BACKEND_URL ||
+    process.env.BACKEND_URL ||
+    'http://marketplace-backend:8080';
+const REDIS_URL = process.env.REDIS_URL || 'redis://redis:6379';
 
 // Logger
 const logger = createLogger({
